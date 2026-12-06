@@ -4,6 +4,7 @@ FastAPI TestClient tests for interaction-api routes (health, catalog, auth).
 from __future__ import annotations
 
 import tests  # noqa: F401
+from contextlib import asynccontextmanager
 
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
@@ -30,11 +31,24 @@ def mock_graph():
 
 @pytest.fixture
 def test_client(mock_pg, mock_graph):
+    original_lifespan = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def test_lifespan(_app):
+        yield
+
+    app.router.lifespan_context = test_lifespan
     app.dependency_overrides[get_postgres_client] = lambda: mock_pg
     app.dependency_overrides[get_graph_client] = lambda: mock_graph
-    with TestClient(app) as client:
-        yield client
-    app.dependency_overrides.clear()
+
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+        app.router.lifespan_context = original_lifespan
+
+
 
 
 class TestHealthRoutes:
