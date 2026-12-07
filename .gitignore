@@ -226,3 +226,7 @@ __marimo__/
 client/node_modules/
 
 test_mcp.py
+
+# Local environment and Node dependencies
+.env.local
+node_modules/
